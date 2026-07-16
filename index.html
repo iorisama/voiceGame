@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vox Hopper - Voice-Controlled Platformer</title>
+    <meta name="description" content="Control the hopper using your voice! Whisper to walk, scream to jump. Adjust calibration in real-time.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Background decorative ambient lights -->
+        <div class="ambient-glow glow-1"></div>
+        <div class="ambient-glow glow-2"></div>
+
+        <!-- The Canvas -->
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start & Calibration Screen Overlay -->
+        <div id="startScreen" class="overlay active">
+            <div class="panel">
+                <div class="logo-container">
+                    <span class="logo-badge">🎤 Voice Activated</span>
+                    <h1 class="logo-title">VOX HOPPER</h1>
+                    <p class="logo-subtitle">Whisper to walk, scream to jump!</p>
+                </div>
+
+                <div class="calibration-container">
+                    <h3>Microphone Calibration</h3>
+                    <p class="calibration-help">Allow microphone access and speak to calibrate. Adjust thresholds so you don't jump by accident!</p>
+                    
+                    <!-- Sound meter & sliders container -->
+                    <div class="calibration-box">
+                        <div class="meter-labels">
+                            <span>Silence</span>
+                            <span>Walk</span>
+                            <span>Jump!</span>
+                        </div>
+                        <div class="meter-wrapper">
+                            <!-- Real-time microphone level meter -->
+                            <div id="calibMeter" class="meter-bar"></div>
+                            
+                            <!-- Overlay markers for thresholds -->
+                            <div id="walkMarker" class="threshold-marker walk" style="left: 15%;"></div>
+                            <div id="jumpMarker" class="threshold-marker jump" style="left: 50%;"></div>
+                        </div>
+
+                        <!-- Threshold controls -->
+                        <div class="control-group">
+                            <label for="walkSlider">
+                                <span>Walk Sensitivity</span>
+                                <span id="walkValue">15%</span>
+                            </label>
+                            <input type="range" id="walkSlider" min="1" max="99" value="15">
+                        </div>
+
+                        <div class="control-group">
+                            <label for="jumpSlider">
+                                <span>Jump Sensitivity</span>
+                                <span id="jumpValue">50%</span>
+                            </label>
+                            <input type="range" id="jumpSlider" min="2" max="100" value="50">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-container">
+                    <button id="micBtn" class="btn primary">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" x2="12" y1="19" y2="22"></line>
+                        </svg>
+                        <span>Enable Microphone</span>
+                    </button>
+                    <button id="startBtn" class="btn success disabled" disabled>
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                        </svg>
+                        <span>Start Hopping</span>
+                    </button>
+                </div>
+
+                <div class="instructions-footer">
+                    <div class="instruction-item">
+                        <div class="instruction-icon">🤫</div>
+                        <div class="instruction-text"><strong>Silence:</strong> Character stops moving</div>
+                    </div>
+                    <div class="instruction-item">
+                        <div class="instruction-icon">🗣️</div>
+                        <div class="instruction-text"><strong>Talk/Hum:</strong> Character walks forward</div>
+                    </div>
+                    <div class="instruction-item">
+                        <div class="instruction-icon">😱</div>
+                        <div class="instruction-text"><strong>Shout/Scream:</strong> Character jumps high</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HUD (Heads-Up Display) -->
+        <div id="hud" class="hud-container hidden">
+            <div class="hud-left">
+                <div class="score-card">
+                    <span class="hud-label">STARS</span>
+                    <span id="scoreVal" class="hud-value">0000</span>
+                </div>
+                <div class="score-card high-score">
+                    <span class="hud-label">BEST</span>
+                    <span id="highScoreVal" class="hud-value">0000</span>
+                </div>
+            </div>
+            
+            <div class="hud-center">
+                <!-- Mini Real-time Volume HUD Indicator -->
+                <div class="mini-volume-box">
+                    <svg class="hud-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                        <line x1="12" x2="12" y1="19" y2="22"></line>
+                    </svg>
+                    <div class="mini-meter-wrapper">
+                        <div id="miniMeterBar" class="mini-meter-fill"></div>
+                        <div id="miniWalkMarker" class="mini-marker walk" style="left: 15%;"></div>
+                        <div id="miniJumpMarker" class="mini-marker jump" style="left: 50%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hud-right">
+                <button id="pauseBtn" class="hud-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="6" y="4" width="4" height="16"></rect>
+                        <rect x="14" y="4" width="4" height="16"></rect>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pause Screen Overlay -->
+        <div id="pauseScreen" class="overlay">
+            <div class="panel glass-panel small-panel">
+                <h2>Game Paused</h2>
+                <p>Catch your breath! Adjust sensitivity if needed:</p>
+                
+                <div class="calibration-box compact">
+                    <div class="control-group">
+                        <label for="pauseWalkSlider">Walk Sensitivity (<span id="pauseWalkValue">15%</span>)</label>
+                        <input type="range" id="pauseWalkSlider" min="1" max="99" value="15">
+                    </div>
+                    <div class="control-group">
+                        <label for="pauseJumpSlider">Jump Sensitivity (<span id="pauseJumpValue">50%</span>)</label>
+                        <input type="range" id="pauseJumpSlider" min="2" max="100" value="50">
+                    </div>
+                </div>
+
+                <div class="action-container">
+                    <button id="resumeBtn" class="btn primary">Resume</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Screen Overlay -->
+        <div id="gameOverScreen" class="overlay">
+            <div class="panel glass-panel">
+                <span class="danger-badge">💥 Crash!</span>
+                <h1 class="game-over-title">GAME OVER</h1>
+                
+                <div class="results-container">
+                    <div class="result-card">
+                        <span class="result-label">STARS CAUGHT</span>
+                        <span id="finalScoreVal" class="result-value">0</span>
+                    </div>
+                    <div class="result-card new-high-score-card hidden" id="newHighScoreLabel">
+                        <span class="gold-text">🏆 NEW RECORD!</span>
+                    </div>
+                    <div class="result-card">
+                        <span class="result-label">BEST STARS</span>
+                        <span id="bestScoreVal" class="result-value">0</span>
+                    </div>
+                </div>
+
+                <div class="action-container vertical">
+                    <button id="restartBtn" class="btn success large">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
+                        </svg>
+                        <span>Scream or Click to Play Again</span>
+                    </button>
+                    <button id="backToMenuBtn" class="btn secondary">Back to Calibration</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Game Scripts -->
+    <script src="game.js"></script>
+</body>
+</html>
